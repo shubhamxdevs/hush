@@ -1,0 +1,40 @@
+generator client {
+  provider = "prisma-client-js"
+}
+datasource db {
+  provider = "postgresql"
+  url = env("DATABASE_URL")
+}
+model User {
+  id String @id @default(uuid())
+  email String @unique
+  name String
+  password String
+  sessions Session[]
+  items Item[]
+  reminders Reminder[]
+}
+model Session {
+  digest String @id
+  owner String
+  user User @relation(fields:[owner],references:[id],onDelete:Cascade)
+  expires DateTime
+}
+model Item {
+  owner String
+  user User @relation(fields:[owner],references:[id],onDelete:Cascade)
+  id String
+  rev Int
+  payload Json
+  @@id([owner,id])
+}
+model Reminder {
+  id String @id @default(uuid())
+  owner String
+  user User @relation(fields:[owner],references:[id],onDelete:Cascade)
+  endpoint String @unique
+  subscription Json
+  time String
+  zone String
+  last String @default("")
+}
