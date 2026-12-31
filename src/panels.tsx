@@ -11,7 +11,7 @@ import {
   LockKeyhole,
   UserRound,
 } from "lucide-react";
-import { create, date, nice, localOnly, type Entry, type User } from "./data";
+import { create, date, nice, type Entry, type User } from "./data";
 
 type Save = (row: Entry, quiet?: boolean) => Promise<boolean>;
 export const backgrounds = [
@@ -91,19 +91,15 @@ export function Pencil() {
 export function AuthPage({
   signup,
   change,
-  back,
   submit,
   busy,
   error,
-  email,
 }: {
   signup: boolean;
   change: () => void;
-  back: () => void;
   submit: (e: FormEvent<HTMLFormElement>) => void;
   busy: boolean;
   error: string;
-  email?: string;
 }) {
   const [reveal, show] = useState(false);
   const [pw, setPw] = useState("");
@@ -113,12 +109,7 @@ export function AuthPage({
     <main className="authpage">
       <Backdrop />
       <div className="accessbar">
-        <button className="brand" disabled={busy} onClick={back}>
-          hush.
-        </button>
-        <button className="quiet" disabled={busy} onClick={back}>
-          {email ? "Back to journal" : "Continue on this device"}
-        </button>
+        <span className="brand">hush.</span>
       </div>
       <div className="accesscard">
         <section className="still">
@@ -138,12 +129,7 @@ export function AuthPage({
                 : "Sign in to open your journal."}
             </p>
           </div>
-          {localOnly && (
-            <p className="previewmsg">
-              Design preview. Account access requires the Hush server.
-            </p>
-          )}
-          <fieldset disabled={busy || localOnly} className="stack">
+          <fieldset disabled={busy} className="stack">
             {signup && (
               <label>
                 Display name
@@ -164,8 +150,7 @@ export function AuthPage({
                 name="email"
                 autoComplete="email"
                 placeholder="you@example.com"
-                defaultValue={email}
-                readOnly={!!email}
+
                 required
               />
             </label>
@@ -208,22 +193,21 @@ export function AuthPage({
             )}
             {mismatch && <p role="alert">The passwords don’t match.</p>}
             {error && <p role="alert">{error}</p>}
-            <button className="solid" disabled={mismatch || busy || localOnly}>
+            <button className="solid" disabled={mismatch || busy}>
               {busy ? "Connecting…" : signup ? "Create account" : "Sign in"}
             </button>
           </fieldset>
-          {!email && (
+          {
             <div className="swap">
               {signup ? "Already have an account?" : "New to Hush?"}{" "}
               <button type="button" disabled={busy} onClick={change}>
                 {signup ? "Sign in" : "Create account"}
               </button>
             </div>
-          )}
+          }
           <small>
             <LockKeyhole aria-hidden />
-            This browser keeps a local copy until you sign out. Your device
-            journal stays separate.
+            Sign out when you finish on a shared device.
           </small>
         </form>
       </div>
@@ -283,7 +267,6 @@ export function Profile({
   entries,
   save,
   settings,
-  login,
   state,
 }: {
   user: User;
@@ -292,7 +275,6 @@ export function Profile({
   entries: Entry[];
   save: Save;
   settings: () => void;
-  login: (signup: boolean) => void;
   state: string;
 }) {
   const [data, update] = useState<Entry>(
@@ -306,7 +288,7 @@ export function Profile({
   const [busy, setBusy] = useState(false),
     [msg, tell] = useState("");
   const picker = useRef<HTMLInputElement>(null);
-  const online = !!user.email;
+
   async function photo(file?: File) {
     if (!file) return;
     setBusy(true);
@@ -331,8 +313,8 @@ export function Profile({
     setBusy(false);
     tell(
       ok
-        ? "Changes saved on this device."
-        : "Unable to save. Check browser storage.",
+        ? "Profile saved."
+        : "Could not save. Check your connection and try again.",
     );
   }
   const stats = [
@@ -367,7 +349,7 @@ export function Profile({
             </div>
             <div>
               <h2>{data.text.trim() || "Your name"}</h2>
-              <p>{user.email || "Device journal"}</p>
+              <p>{user.email}</p>
               <input
                 hidden
                 type="file"
@@ -453,21 +435,7 @@ export function Profile({
       <section className="profileblock">
         <h2>Account</h2>
         <div>
-          {online ? (
-            <p>{state}</p>
-          ) : (
-            <>
-              <p>Your device journal stays in this browser.</p>
-              <div className="accountbuttons">
-                <button className="solid" onClick={() => login(false)}>
-                  {localOnly ? "Preview sign in" : "Sign in"}
-                </button>
-                <button className="quiet" onClick={() => login(true)}>
-                  {localOnly ? "Preview signup" : "Create account"}
-                </button>
-              </div>
-            </>
-          )}
+          <p>{state}</p>
         </div>
       </section>
     </div>

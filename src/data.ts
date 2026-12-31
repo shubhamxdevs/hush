@@ -1,7 +1,5 @@
 import { openDB } from "idb";
-export const localOnly = import.meta.env.VITE_DEVICE_ONLY === "true";
-export type User = { name: string; id: string; email?: string };
-export const guest: User = { name: "Shubham", id: "device" };
+export type User = { name: string; id: string; email: string };
 export type Entry = {
   id: string;
   kind:
@@ -13,7 +11,13 @@ export type Entry = {
     | "category"
     | "profile"
     | "skill"
-    | "practice";
+    | "practice"
+    | "song"
+    | "pod"
+    | "streak"
+    | "checkin";
+  cover?: string;
+  streakId?: string;
   avatar?: string;
   bio?: string;
   unit?: string;
@@ -93,6 +97,8 @@ export async function api(path: string, body?: unknown, owner = "") {
     signal: AbortSignal.timeout(90000),
     cache: "no-store",
   });
+  if (res.status === 401 && owner && path !== "session")
+    window.dispatchEvent(new Event("hush-expired"));
   const data = await res.json().catch(() => null);
   if (!res.ok || !data)
     throw Error(data?.error || "Connection unavailable. Try again soon.");
@@ -131,6 +137,11 @@ export async function synchronize(uid: string) {
         const current: Entry | undefined = await tx.store.get(k);
         if (current && current.edit === row.edit) {
           if (result.conflict) {
+            if (row.kind === "checkin") {
+              await tx.store.put({ ...result.conflict, dirty: false }, k);
+              await tx.done;
+              continue;
+            }
             if (row.kind === "profile") {
               await tx.store.put({ ...result.conflict, dirty: false }, k);
               await tx.done;

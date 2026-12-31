@@ -1,0 +1,512 @@
+/* Account entry and compact navigation */
+.lockscreen {
+  justify-content: center;
+  text-align: center;
+}
+.authpage .accessbar .brand {
+  min-height: 0;
+}
+.authpage .credentials input:focus {
+  outline-offset: 1px;
+}
+nav {
+  gap: 2px;
+}
+nav button {
+  min-height: 39px;
+  padding: 8px 10px;
+}
+aside .brand {
+  margin-bottom: 29px;
+}
+aside .bottom {
+  padding-top: 22px;
+}
+aside {
+  scrollbar-width: thin;
+}
+@media (max-height: 805px) {
+  aside {
+    padding-block: 16px;
+  }
+  aside .brand {
+    margin-bottom: 18px;
+  }
+  aside .bottom {
+    padding-top: 12px;
+  }
+  nav button {
+    min-height: 36px;
+    padding-block: 7px;
+  }
+  aside .profile {
+    padding-top: 12px !important;
+  }
+}
+@media (min-width: 851px) and (max-width: 1000px) {
+  nav button {
+    gap: 8px;
+    font-size: 0.86rem;
+    padding-inline: 5px;
+  }
+}
+/* The year belongs to the same page and switches as the journal. */
+.homepaper {
+  width: min(1150px, 92%);
+  padding-bottom: 32px;
+}
+.almanac {
+  padding: clamp(15px, 2vw, 30px);
+  margin-top: 6px;
+}
+.almanac > header,
+.month-box > header,
+.year-title,
+.scale {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.almanac > header {
+  margin: 0 2px 17px;
+}
+.year-title {
+  gap: 17px;
+  align-items: baseline;
+}
+.year-title h1 {
+  font-size: clamp(2.6rem, 4.6vw, 4.6rem);
+  line-height: 0.97;
+  letter-spacing: -0.065em;
+  font-variant-numeric: lining-nums;
+}
+.year-title span,
+.scale {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.scale {
+  gap: 4px;
+}
+.scale span {
+  margin: 0 5px;
+}
+.scale i {
+  width: 13px;
+  height: 13px;
+  border-radius: 4px;
+}
+.scale [data-level="0"] {
+  background: var(--wash);
+}
+.months-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(9px, 1.05vw, 17px);
+}
+.month-box {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: clamp(10px, 0.86vw, 15px);
+  background: color-mix(in srgb, var(--bg) 67%, transparent);
+}
+.current-month {
+  border-color: var(--edge);
+  background: var(--card);
+}
+.month-box > header {
+  min-height: 29px;
+  margin: 0 3px 7px;
+}
+.month-box h2 {
+  font-size: clamp(1.22rem, 1.45vw, 1.5rem);
+  letter-spacing: -0.028em;
+}
+.month-now {
+  font-size: 0.72rem;
+  color: var(--muted);
+  padding: 0 6px;
+  min-height: 24px;
+  background: var(--wash);
+  border-radius: 9px;
+}
+.month-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 2px;
+  align-items: center;
+  justify-items: center;
+  font-variant-numeric: tabular-nums;
+}
+.month-grid > span {
+  font-weight: 500;
+  font-size: 0.66rem;
+  color: var(--muted);
+  padding: 0 0 5px;
+}
+.month-grid button {
+  display: grid;
+  place-items: center;
+  font-size: 0.765rem;
+  line-height: 1;
+  font-weight: 500;
+  min-height: 0;
+  padding: 0;
+  width: 100%;
+  max-width: 31px;
+  height: clamp(22px, 2.36vh, 26px);
+  border-radius: 6px;
+}
+.almanac [data-level="1"] {
+  background: color-mix(in srgb, var(--ink) 12%, var(--card));
+  color: var(--ink);
+}
+.almanac [data-level="2"] {
+  background: color-mix(in srgb, var(--ink) 27%, var(--card));
+  color: var(--ink);
+}
+.almanac [data-level="3"] {
+  background: color-mix(in srgb, var(--ink) 74%, var(--card));
+  color: var(--card);
+}
+.almanac [data-level="4"],
+.month-grid [aria-pressed="true"],
+.habit-week [aria-pressed="true"] b {
+  background: var(--ink);
+  color: var(--card);
+}
+.month-grid button[aria-current="date"] {
+  box-shadow: inset 0 0 0 1.5px var(--ink);
+  font-weight: 750;
+  border-radius: 50%;
+}
+.month-grid button:hover:not(:disabled) {
+  outline: 1px solid var(--edge);
+  outline-offset: 0;
+}
+.month-grid button:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 1px;
+}
+@media (max-height: 880px) and (min-width: 1151px) {
+  main:has(.homepaper) .top {
+    height: 60px;
+  }
+  .almanac {
+    margin: 0;
+    padding: 18px;
+  }
+  .almanac > header {
+    margin-bottom: 14px;
+  }
+  .year-title h1 {
+    font-size: 3.1rem;
+  }
+  .month-box {
+    padding: 9px 12px;
+  }
+  .months-grid {
+    gap: 10px;
+  }
+  .month-box > header {
+    margin-bottom: 3px;
+    min-height: 25px;
+  }
+  .month-grid {
+    row-gap: 1px;
+  }
+}
+@media (max-width: 1150px) {
+  .months-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 720px) {
+  .homepaper {
+    width: 95%;
+  }
+  .almanac {
+    margin-top: 18px;
+    padding: 12px;
+    border-radius: 16px;
+  }
+  .almanac > header {
+    margin: 3px 2px 15px;
+  }
+  .months-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+  }
+  .year-title {
+    display: grid;
+    gap: 5px;
+  }
+  .year-title span,
+  .scale span {
+    font-size: 0.76rem;
+  }
+  .month-grid button {
+    height: 27px;
+  }
+}
+@media (max-width: 480px) {
+  .almanac {
+    padding: 9px;
+  }
+  .month-box {
+    padding: 9px 4px;
+    border-radius: 10px;
+  }
+  .month-box h2 {
+    font-size: 1.12rem;
+  }
+  .month-now {
+    font-size: 0.64rem;
+    padding: 0 4px;
+  }
+  .month-grid {
+    gap: 1px;
+  }
+  .month-grid button {
+    font-size: 0.71rem;
+    height: 25px;
+  }
+  .month-grid > span {
+    font-size: 0.6rem;
+  }
+  .month-box > header {
+    margin: 0 4px 4px;
+  }
+  .scale i {
+    width: 11px;
+    height: 11px;
+  }
+}
+@media (max-width: 360px) {
+  .months-grid {
+    grid-template-columns: 1fr;
+  }
+  .month-box {
+    padding: 14px;
+  }
+  .month-grid button {
+    font-size: 0.85rem;
+    height: 32px;
+  }
+}
+.day-extra {
+  display: flex;
+  gap: 10px;
+  overflow-wrap: anywhere;
+  background: var(--wash);
+  padding: 10px 14px;
+  margin: 12px 0;
+}
+.blank {
+  text-align: center;
+  padding-block: 65px;
+}
+.blank h2 {
+  margin: 0 auto 9px;
+}
+.habit {
+  margin-bottom: 14px;
+  padding: 22px 26px;
+}
+.habit-header,
+.habit-stats,
+.habit-week,
+.player-links {
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.habit-stats {
+  margin: 15px 0 22px;
+}
+.habit-stats > div {
+  display: flex;
+  gap: 9px;
+  align-items: baseline;
+  font-size: 0.9rem;
+}
+.habit-stats strong {
+  font: 2.55rem/1 var(--serif);
+}
+.habit-stats span {
+  color: var(--muted);
+  margin-left: 10px;
+}
+.habit-week {
+  border-top: 1px solid var(--line);
+  padding-top: 15px;
+}
+.habit-week > div {
+  display: flex;
+  justify-content: space-between;
+  flex: 1;
+  max-width: 440px;
+  gap: 3px;
+}
+.habit-week > div button {
+  display: grid;
+  justify-items: center;
+  gap: 7px;
+  padding: 4px;
+}
+.habit-week span {
+  color: var(--muted);
+  font-size: 0.76rem;
+}
+.habit-week b {
+  display: grid;
+  place-items: center;
+  font-weight: 500;
+  background: var(--wash);
+  border-radius: 50%;
+  width: 32px;
+  height: 32px;
+}
+.habit-week svg {
+  width: 16px;
+}
+.check-calendar {
+  max-width: 342px;
+  margin: 18px auto 0;
+  text-align: center;
+}
+.check-calendar header {
+  margin-bottom: 10px;
+}
+.check-calendar button:disabled {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+.check-calendar .month-grid button {
+  height: 34px;
+  max-width: 34px;
+  font-size: 0.9rem;
+}
+.check-calendar p {
+  font-size: 0.8rem;
+}
+.shelf-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+.art {
+  width: 100%;
+  aspect-ratio: 16/10;
+  min-width: 0;
+  background: var(--wash);
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+}
+.art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.25s ease;
+}
+.art:hover img {
+  transform: scale(1.035);
+}
+.art svg {
+  width: 46px;
+  height: 46px;
+  stroke-width: 1.1;
+}
+.player {
+  width: min(760px, 96vw);
+}
+.player iframe {
+  border: none;
+  width: 100%;
+  border-radius: 12px;
+}
+.yt-frame {
+  aspect-ratio: 16/9;
+  min-height: 200px;
+  background: #111;
+}
+.spotify-frame {
+  height: 352px;
+}
+.player h2 {
+  overflow-wrap: anywhere;
+  font-size: 1.4rem;
+}
+.player-links a {
+  display: inline-flex;
+  align-items: center;
+  font-size: 0.9rem;
+  gap: 6px;
+  text-underline-offset: 4px;
+}
+.player-links a svg {
+  width: 14px;
+}
+.player-links a:first-child {
+  margin-right: auto;
+}
+@media (max-width: 680px) {
+  .shelf-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .habit {
+    padding: 17px 14px;
+  }
+  .habit-week > div {
+    flex-basis: 100%;
+    max-width: none;
+  }
+  .habit-week > div button {
+    padding-inline: 0;
+  }
+  .habit-week b {
+    width: 29px;
+    height: 29px;
+  }
+  .habit-stats > div {
+    gap: 6px;
+  }
+  .shelf input,
+  .streaks input {
+    font-size: 1rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .art:hover img {
+    transform: none;
+  }
+}
+
+@media (min-width: 1151px) and (max-height: 800px) {
+  .homepaper .month-grid button {
+    height: 20px;
+  }
+  .almanac {
+    padding: 14px;
+  }
+  .almanac > header {
+    margin-bottom: 10px;
+  }
+  .almanac .month-box > header {
+    margin-bottom: 2px;
+  }
+  .month-box {
+    padding: 8px 11px;
+  }
+  .year-title h1 {
+    font-size: 2.75rem;
+  }
+}
+@media (min-width: 1151px) and (min-height: 881px) {
+  .homepaper .month-grid button {
+    height: clamp(22px, 2.36vh, 26px);
+  }
+}

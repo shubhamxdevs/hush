@@ -1,6 +1,10 @@
 import React, { useEffect, useState, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import {
+  CalendarDays,
+  Flame,
+  Mic,
+  Disc3,
   GraduationCap,
   Layers,
   UserRound,
@@ -45,8 +49,6 @@ import {
   read,
   clear,
   synchronize,
-  guest,
-  localOnly,
   photoFile,
   download,
   type Entry,
@@ -57,8 +59,11 @@ import "@fontsource/newsreader/400.css";
 import "@fontsource/newsreader/400-italic.css";
 import "./style.css";
 import "./appearance.css";
+import "./library.css";
+import { Gate } from "./Gate";
+import { Shelf } from "./Media";
+import { HomeYear, Streaks } from "./Calendar";
 import {
-  AuthPage,
   Skills,
   Profile,
   Backgrounds,
@@ -70,7 +75,7 @@ import {
 } from "./panels";
 
 const pages = [
-  "Today",
+  "Year",
   "Journal",
   "Space",
   "Moments",
@@ -80,9 +85,12 @@ const pages = [
   "Wishlist",
   "Skill Enhancement",
   "Profile",
+  "Songs",
+  "Pods",
+  "Streaks",
 ];
 const icons = [
-  Sun,
+  CalendarDays,
   BookOpen,
   Feather,
   Images,
@@ -92,6 +100,9 @@ const icons = [
   Bookmark,
   GraduationCap,
   UserRound,
+  Disc3,
+  Mic,
+  Flame,
 ];
 const desc = [
   "",
@@ -280,14 +291,8 @@ function Dialog({
     </dialog>
   );
 }
-function App() {
-  const [user] = useState<User>(() =>
-    localOnly
-      ? guest
-      : JSON.parse(localStorage.getItem("hush-user") || "null") || guest,
-  );
-  const uid = user.id,
-    cloud = uid !== "device";
+function App({ user, signOut }: { user: User; signOut: () => void }) {
+  const uid = user.id;
   const [page, go] = useState(0),
     [today, setToday] = useState(date()),
     [year, setYear] = useState(+today.slice(0, 4));
@@ -314,21 +319,17 @@ function App() {
   const [status, update] = useState(""),
     [syncing, spin] = useState(false),
     [ready, loaded] = useState(false);
-  const [signup, register] = useState(false),
-    [now, tick] = useState(new Date()),
-    [install, setInstall] = useState<any>(null);
+  const [install, setInstall] = useState<any>(null);
   const [clock, changeClock] = useState(
     localStorage.getItem("hush-clock-" + uid) || "22:00",
   );
   const lock = useRef(false),
     again = useRef(false),
-    input = useRef<HTMLTextAreaElement>(null),
     file = useRef<HTMLInputElement>(null),
     timer = useRef<number>(0);
 
   const profile = all.find((e) => e.kind === "profile" && !e.deleted);
-  const name =
-    profile?.text || localStorage.getItem("hush-name-" + uid) || user.name;
+  const name = profile?.text || user.name;
   const categories = Array.from(
     new Set(
       all.flatMap((e) =>
@@ -375,12 +376,6 @@ function App() {
     expand(15);
     window.scrollTo(0, 0);
   }
-  function login(next: boolean) {
-    fail("");
-    register(next);
-    toggle(false);
-    open("auth");
-  }
   async function addCategory(label: string, fromEditor: boolean) {
     const ok = await save({ ...create("category"), text: label }, true);
     if (ok) {
@@ -406,7 +401,6 @@ function App() {
     setAll(await read(uid));
   }
   async function sync() {
-    if (!cloud) return;
     if (lock.current) {
       again.current = true;
       return;
@@ -439,11 +433,13 @@ function App() {
         void sync();
       })
       .catch(() => update("Local storage unavailable. Enable site storage."));
-    const t = setInterval(() => {
-      tick(new Date());
+    const onResume = () => {
+      if (document.hidden) return;
       setToday(date());
-      if (!document.hidden) void sync();
-    }, 60000);
+      void sync();
+    };
+    document.addEventListener("visibilitychange", onResume);
+    const t = setInterval(onResume, 60000);
     const f = (e: Event) => {
       e.preventDefault();
       setInstall(e);
@@ -465,6 +461,7 @@ function App() {
     window.addEventListener("keydown", keys);
     return () => {
       clearInterval(t);
+      document.removeEventListener("visibilitychange", onResume);
       window.removeEventListener("keydown", keys);
       window.removeEventListener("beforeinstallprompt", f);
       window.removeEventListener("online", sync);
@@ -497,11 +494,22 @@ function App() {
       const current = all.find((row) => row.id === entry.id);
       const rev =
         current?.edit === entry.edit ? (current?.rev ?? entry.rev) : entry.rev;
-      const e = { ...entry, rev, edit: crypto.randomUUID(), dirty: cloud };
+      const e = { ...entry, rev, edit: crypto.randomUUID(), dirty: true };
       if (e.deleted) {
         e.text = "";
         delete e.photo;
         delete e.mood;
+      }
+      if (entry.kind === "profile") {
+        const result = await api("item", e, uid);
+        if (result.conflict) {
+          await put(uid, { ...result.conflict, dirty: false });
+          await refresh();
+          alertMsg("Profile changed elsewhere. Review the latest details.");
+          return false;
+        }
+        e.dirty = false;
+        e.rev = result.rev;
       }
       await put(uid, e);
       await refresh();
@@ -511,12 +519,21 @@ function App() {
           showDone(!!entry.done);
         }
         close();
-        alertMsg(e.deleted ? "Removed" : cloud ? "Saved on device" : "Saved");
+        alertMsg(
+          e.deleted
+            ? "Removed"
+            : entry.kind === "profile"
+              ? "Profile saved"
+              : "Saved on device",
+        );
       }
       void sync();
       return true;
     } catch {
-      const msg = "Could not save. Check available device storage.";
+      const msg =
+        entry.kind === "profile"
+          ? "Could not save your profile. Check your connection."
+          : "Could not save. Check available device storage.";
       fail(msg);
       alertMsg(msg);
       return false;
@@ -559,35 +576,24 @@ function App() {
     visit(1);
     pick(s);
   }
-  const hour = now.getHours(),
-    greeting =
-      hour < 5
-        ? "Hello"
-        : hour < 12
-          ? "Good morning"
-          : hour < 17
-            ? "Good afternoon"
-            : "Good evening";
-  const title = pages[page] || "Today";
+  const title = pages[page] || "Year";
   const tracking = events.filter((e) => e.kind === "target");
   const filtered = events.filter((e) =>
-    page === 0
-      ? e.day === today && e.kind === "journal"
-      : page === 1
-        ? day
-          ? e.day === day
-          : e.kind === "journal"
-        : page === 2
-          ? e.kind === "note"
-          : page === 3
-            ? e.pic || e.photo
-            : page === 4
-              ? e.kind === "target"
-              : page === 7
-                ? e.kind === "wish" &&
-                  !!e.done === completed &&
-                  (category === "All" || category === (e.category || "Other"))
-                : e.day.startsWith(String(year)),
+    page === 1
+      ? day
+        ? e.day === day
+        : e.kind === "journal"
+      : page === 2
+        ? e.kind === "note"
+        : page === 3
+          ? e.pic || e.photo
+          : page === 4
+            ? e.kind === "target"
+            : page === 7
+              ? e.kind === "wish" &&
+                !!e.done === completed &&
+                (category === "All" || category === (e.category || "Other"))
+              : e.day.startsWith(String(year)),
   );
   if (page === 2) filtered.sort((a, b) => Number(!!b.pin) - Number(!!a.pin));
   const shortcut = () => {
@@ -599,20 +605,17 @@ function App() {
       });
       return;
     }
-    if (page === 0) {
-      input.current?.focus();
-      input.current?.scrollIntoView({ block: "center" });
-    } else
-      compose(
-        page === 2
-          ? "note"
-          : page === 3
-            ? "photo"
-            : page === 4
-              ? "target"
-              : "journal",
-        day || today,
-      );
+
+    compose(
+      page === 2
+        ? "note"
+        : page === 3
+          ? "photo"
+          : page === 4
+            ? "target"
+            : "journal",
+      day || today,
+    );
   };
   const openEntry = (e: Entry) => compose(e.kind, e.day, e);
   const empty = [
@@ -722,37 +725,17 @@ function App() {
       </div>
     );
   }
-  async function auth(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    if (localOnly) return;
-    wait(true);
-    fail("");
-    try {
-      const data = Object.fromEntries(new FormData(e.currentTarget));
-      if (cloud && String(data.email).toLowerCase().trim() !== user.email)
-        throw Error("Use the same account to resume sync.");
-      const account = await api(signup ? "signup" : "login", data);
-      localStorage.setItem("hush-user", JSON.stringify(account));
-      history.replaceState(null, "", "/");
-      location.reload();
-    } catch (e) {
-      fail((e as Error).message);
-    } finally {
-      wait(false);
-    }
-  }
   async function logout() {
-    if (pending || syncing || draft) {
-      fail("Save your draft and sync pending changes before signing out.");
-      return;
-    }
+    if (busy) return;
+    wait(true);
     try {
       await api("logout", {}, uid);
-      await clear(uid);
-      localStorage.removeItem("hush-user");
-      location.reload();
+      if (!pending && !syncing) await clear(uid).catch(() => {});
+      signOut();
     } catch {
       fail("Reconnect to finish signing out.");
+    } finally {
+      wait(false);
     }
   }
   async function reminders(remove = false) {
@@ -811,20 +794,26 @@ function App() {
     practice: "session",
     skill: "skill",
     profile: "profile",
+    song: "song",
+    pod: "pod",
+    streak: "streak",
+    checkin: "check-in",
   }[edit.kind];
-  if (modal === "auth")
-    return (
-      <AuthPage
-        key={String(signup)}
-        signup={signup}
-        change={() => login(!signup)}
-        back={close}
-        submit={auth}
-        busy={busy}
-        error={error}
-        email={user.email}
-      />
-    );
+  const parents = new Map(
+    all
+      .filter((r) => !r.deleted && (r.kind === "skill" || r.kind === "streak"))
+      .map((r) => [r.id, r]),
+  );
+  const relevant = all.filter(
+    (row) =>
+      !row.deleted &&
+      (row.kind !== "checkin" || parents.has(row.streakId || "")),
+  );
+  const extras = day
+    ? relevant.filter(
+        (r) => r.day === day && (r.kind === "practice" || r.kind === "checkin"),
+      )
+    : [];
   return (
     <div className="layout">
       <Backdrop />
@@ -840,7 +829,7 @@ function App() {
           hush.
         </button>
         <nav>
-          {[0, 1, 2, 3, 7, 4, 8, 5, 6].map((i) => {
+          {[0, 1, 2, 3, 7, 10, 11, 4, 12, 8, 5, 6].map((i) => {
             const p = pages[i],
               Icon = icons[i];
             return (
@@ -871,15 +860,13 @@ function App() {
             <span>
               {name}
               <small>
-                {cloud
-                  ? syncing
-                    ? "Syncing…"
-                    : status
-                      ? "Check sync"
-                      : pending
-                        ? "On device"
-                        : "Synced"
-                  : "Local journal"}
+                {syncing
+                  ? "Syncing…"
+                  : status
+                    ? "Check sync"
+                    : pending
+                      ? "On device"
+                      : "Synced"}
               </small>
             </span>
             <Ellipsis />
@@ -921,8 +908,20 @@ function App() {
             </button>
           </div>
         </div>
-        <div className="paper">
-          {page === 8 ? (
+        <div className={page === 0 ? "paper homepaper" : "paper"}>
+          {page === 0 ? (
+            <HomeYear rows={relevant} today={today} choose={handleDay} />
+          ) : page === 10 || page === 11 ? (
+            <Shelf
+              key={page}
+              uid={uid}
+              kind={page === 10 ? "song" : "pod"}
+              rows={all}
+              save={save}
+            />
+          ) : page === 12 ? (
+            <Streaks today={today} rows={all} save={save} />
+          ) : page === 8 ? (
             <Skills rows={all} save={save} />
           ) : page === 9 ? (
             ready && (
@@ -934,7 +933,7 @@ function App() {
                 entries={events}
                 save={save}
                 settings={settings}
-                login={login}
+
                 state={
                   status ||
                   (syncing
@@ -945,29 +944,29 @@ function App() {
                 }
               />
             )
-          ) : page === 0 ? (
+          ) : page === 1 && !day ? (
             <>
-              <header className="hero">
+              <header className="subhead">
                 <div>
-                  <p className="date">
+                  <h1>Journal</h1>
+                  <p>
                     {nice(today, {
                       weekday: "long",
-                      day: "numeric",
                       month: "long",
+                      day: "numeric",
                       year: "numeric",
                     })}
                   </p>
-                  <h1>
-                    {greeting},<br />
-                    <em>{name}.</em>
-                  </h1>
                 </div>
-                <img src="/lake.webp" alt="" />
+                <button className="quiet" onClick={shortcut}>
+                  <Plus />
+                  New entry
+                </button>
               </header>
               <section className="writer">
                 <textarea
                   aria-label="Today's journal entry"
-                  ref={input}
+
                   placeholder="What do you want to remember about today?"
                   rows={2}
                   value={draft}
@@ -1056,18 +1055,19 @@ function App() {
               )}
             </header>
           )}
-          {status && (
+          {page !== 0 && status && (
             <button className="status" onClick={settings}>
               <CloudOff />
               {status}
             </button>
           )}
-          {(page === 0 || page === 6 || page === 5) && (
+          {(page === 6 || page === 5) && (
             <Year
               {...{ year, setYear, entries: events, choose: handleDay, today }}
             />
           )}
-          {page < 8 &&
+          {page > 0 &&
+            page < 8 &&
             (page === 5 ? (
               <>
                 <div className="counts">
@@ -1115,12 +1115,22 @@ function App() {
               </>
             ) : (
               <>
-                {page === 0 && (
-                  <div className="row sectionhead">
-                    <h2>Today’s entries</h2>
-                    <button onClick={() => visit(1)}>View journal</button>
-                  </div>
-                )}
+                {page === 1 &&
+                  extras.map((e) => (
+                    <button
+                      key={e.id}
+                      className="day-extra"
+                      onClick={() => visit(e.kind === "practice" ? 8 : 12)}
+                    >
+                      {e.kind === "practice" ? <GraduationCap /> : <Flame />}
+                      {parents.get(e.skillId || e.streakId || "")?.text} ·{" "}
+                      {e.kind === "practice"
+                        ? e.count +
+                          " " +
+                          (parents.get(e.skillId || "")?.unit || "")
+                        : "Checked in"}
+                    </button>
+                  ))}
                 {page === 1 && (
                   <div className="row filters">
                     <input
@@ -1171,11 +1181,12 @@ function App() {
                 {page === 6 && <h2>Saved in {year}</h2>}
                 {filtered.length
                   ? list(filtered)
-                  : ready && (
+                  : ready &&
+                    !extras.length && (
                       <div className="empty">
                         <NotebookPen />
                         {empty[page]}
-                        {page !== 0 && page !== 6 && (
+                        {page !== 6 && (
                           <button onClick={shortcut}>Add one</button>
                         )}
                       </div>
@@ -1248,6 +1259,10 @@ function App() {
             onChange={(e) => setEdit({ ...edit, text: e.target.value })}
             placeholder={
               {
+                song: "",
+                pod: "",
+                streak: "",
+                checkin: "",
                 profile: "",
                 skill: "",
                 category: "",
@@ -1428,60 +1443,38 @@ function App() {
               <button onClick={() => install.prompt()}>Install Hush</button>
             )}
             <hr />
-            <h3>{cloud ? user.email : "Device journal"}</h3>
+            <h3>{user.email}</h3>
             <p>
-              {cloud
-                ? status ||
-                  (syncing
-                    ? "Checking changes…"
-                    : pending
-                      ? pending + " changes waiting to sync."
-                      : "Synced with your account.")
-                : "Your local journal lives in this browser. Clearing site data removes it."}
+              {status ||
+                (syncing
+                  ? "Checking changes…"
+                  : pending
+                    ? pending + " changes waiting to sync."
+                    : "Synced with your account.")}
             </p>
-            {cloud ? (
-              <>
-                <div className="row">
-                  <button onClick={() => void sync()}>
-                    <Cloud />
-                    Sync now
-                  </button>
-                  <button onClick={logout}>Sign out</button>
-                </div>
-                <button
-                  onClick={() => {
-                    login(false);
-                  }}
-                >
-                  Refresh login
-                </button>
-                <h3>
-                  <Bell /> Daily reminder
-                </h3>
-                <div className="row">
-                  <input
-                    type="time"
-                    value={clock}
-                    onChange={(e) => changeClock(e.target.value)}
-                  />
-                  <button disabled={busy || !clock} onClick={() => reminders()}>
-                    Set time
-                  </button>
-                  <button disabled={busy} onClick={() => reminders(true)}>
-                    Off
-                  </button>
-                </div>
-              </>
-            ) : (
-              <div className="accountbuttons">
-                <button className="solid" onClick={() => login(false)}>
-                  {localOnly ? "Preview sign in" : "Sign in"}
-                </button>
-                <button className="quiet" onClick={() => login(true)}>
-                  {localOnly ? "Preview signup" : "Create account"}
-                </button>
-              </div>
-            )}
+            <div className="row">
+              <button onClick={() => void sync()}>
+                <Cloud />
+                Sync now
+              </button>
+              <button onClick={logout}>Sign out</button>
+            </div>
+            <h3>
+              <Bell /> Daily reminder
+            </h3>
+            <div className="row">
+              <input
+                type="time"
+                value={clock}
+                onChange={(e) => changeClock(e.target.value)}
+              />
+              <button disabled={busy || !clock} onClick={() => reminders()}>
+                Set time
+              </button>
+              <button disabled={busy} onClick={() => reminders(true)}>
+                Off
+              </button>
+            </div>
             {error && <p role="alert">{error}</p>}
           </div>
         </Dialog>
@@ -1494,6 +1487,10 @@ function App() {
     </div>
   );
 }
-createRoot(document.getElementById("root")!).render(<App />);
+createRoot(document.getElementById("root")!).render(
+  <Gate>
+    {(user, signOut) => <App key={user.id} user={user} signOut={signOut} />}
+  </Gate>,
+);
 if (import.meta.env.PROD && "serviceWorker" in navigator)
   navigator.serviceWorker.register("/sw.js").catch(() => {});

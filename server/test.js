@@ -24,10 +24,20 @@ const user = {
   email: randomUUID() + "@example.com",
   password: randomUUID(),
 };
+await start("session", null, {}, 401);
+await start("item", { kind: "profile", text: "Anonymous" }, {}, 401);
+await start("media-info", { kind: "song", link: "" }, {}, 401);
 const a = await start("signup", user),
   b = await start("signup", { ...user, email: randomUUID() + "@example.com" });
 const login = await start("login", user);
 assert.equal(a.id, login.id);
+assert.deepEqual(await start("session", null, a), {
+  id: a.id,
+  name: user.name,
+  email: user.email,
+});
+await start("session", null, { ...a, id: b.id }, 401);
+await start("session", null, { id: a.id }, 401);
 const item = {
   id: randomUUID(),
   edit: randomUUID(),
@@ -120,8 +130,56 @@ assert.equal(
   (await start("items", null, a)).find((r) => r.kind === "profile").avatar,
   "",
 );
+const song = make("song", {
+  link: "https://open.spotify.com/track/1234567890abcdefghijKL?si=test",
+  text: "Sample",
+});
+const pod = make("pod", {
+  link: "https://youtu.be/TESTONLY001?t=5",
+  text: "Example",
+});
+const streak = make("streak", { text: "Practice" });
+const checkin = make("checkin", {
+  id: streak.id.slice(0, 28) + "20270101",
+  streakId: streak.id,
+});
+for (const row of [song, pod, streak, checkin])
+  assert.equal((await start("item", row, a)).rev, 1);
+const saved = await start("items", null, a);
+assert.equal(
+  saved.find((x) => x.kind === "pod").link,
+  "https://www.youtube.com/watch?v=TESTONLY001",
+);
+assert.equal(
+  saved.find((x) => x.kind === "song").link,
+  song.link.split("?")[0],
+);
+assert.equal(saved.find((x) => x.kind === "checkin").streakId, streak.id);
+assert.equal((await start("items", null, b)).length, 1);
+await start(
+  "item",
+  make("song", { text: "Unsupported", link: "https://example.com" }),
+  a,
+  400,
+);
+await start(
+  "item",
+  make("pod", { text: "Unsupported", link: song.link }),
+  a,
+  400,
+);
+await start("item", make("checkin", { streakId: streak.id }), a, 400);
+await start("item", make("streak", { text: " " }), a, 400);
+await start(
+  "item",
+  { ...checkin, rev: 1, deleted: true, edit: randomUUID() },
+  a,
+);
+await start("item", { ...checkin, rev: 2, edit: randomUUID() }, a);
 await start("logout", {}, a);
+await start("session", null, a, 401);
+await start("item", profile, a, 401);
 await start("items", null, a, 401);
 console.log(
-  "PASS: auth, profile, categories, skills, sessions, wishlist, cross-account isolation, idempotency, conflict, update, delete and logout",
+  "PASS: session gate, songs, pods, streaks, auth, profile, categories, skills, sessions, wishlist, cross-account isolation, idempotency, conflict, update, delete and logout",
 );

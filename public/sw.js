@@ -1,4 +1,4 @@
-const VER = "hush-2027-4";
+const VER = "hush-2027-5";
 self.addEventListener("install", (event) =>
   event.waitUntil(
     (async () => {

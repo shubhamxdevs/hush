@@ -1,3 +1,4 @@
+import { mediaFromLink, allowedCover } from "../shared/media.js";
 import "dotenv/config";
 import express from "express";
 import { rateLimit } from "express-rate-limit";
@@ -110,7 +111,6 @@ app.post(["/api/signup", "/api/login"], authLimit, async (req, res) => {
     httpOnly: true,
     secure: prod,
     sameSite: "lax",
-    expires,
     path: "/",
   });
   res.json({ name: u.name, id: u.id, email });
@@ -124,11 +124,54 @@ app.use("/api", async (req, res, next) => {
     session.expires <= new Date() ||
     session.owner !== req.get("X-Owner")
   )
-    return bad(res, "Refresh login in Settings to sync.", 401);
+    return bad(res, "Sign in again to continue.", 401);
   req.owner = session.owner;
   req.sessionId = session.digest;
   next();
 });
+app.get("/api/session", async (req, res) => {
+  const user = await db.user.findUnique({
+    where: { id: req.owner },
+    select: { id: true, name: true, email: true },
+  });
+  if (!user) return bad(res, "Sign in again to continue.", 401);
+  res.json(user);
+});
+app.post(
+  "/api/media-info",
+  rateLimit({
+    windowMs: 60000,
+    limit: 40,
+    standardHeaders: true,
+    legacyHeaders: false,
+  }),
+  async (req, res) => {
+    const media = mediaFromLink(req.body?.kind, req.body?.link);
+    if (!media) return bad(res, "Use a supported song or podcast link.");
+    const endpoint =
+      media.provider === "Spotify"
+        ? "https://open.spotify.com/oembed"
+        : "https://www.youtube.com/oembed";
+    let title = "",
+      cover = media.image || "";
+    try {
+      const upstream = await fetch(
+        endpoint + "?format=json&url=" + encodeURIComponent(media.link),
+        { signal: AbortSignal.timeout(4500), redirect: "error" },
+      );
+      if (upstream.ok) {
+        const info = await upstream.json();
+        if (typeof info.title === "string")
+          title = info.title.trim().slice(0, 240);
+        if (!cover && allowedCover(info.thumbnail_url))
+          cover = info.thumbnail_url;
+      }
+    } catch {
+      /* Metadata is optional. Keep the original playable link. */
+    }
+    return res.json({ title, cover });
+  },
+);
 app.post("/api/logout", async (req, res) => {
   await db.session.deleteMany({ where: { digest: req.sessionId } });
   res.clearCookie("hush", { path: "/" }).json({ ok: true });
@@ -183,6 +226,10 @@ app.post("/api/item", async (req, res) => {
       "skill",
       "practice",
       "profile",
+      "streak",
+      "checkin",
+      "song",
+      "pod",
     ].includes(kind)
   )
     return bad(res, "Invalid entry");
@@ -199,6 +246,25 @@ app.post("/api/item", async (req, res) => {
   if (!b.deleted) {
     const str = (x, n) => typeof x === "string" && x.trim() && x.length <= n;
     const positive = (x) => Number.isFinite(x) && x > 0 && x <= 1e9;
+    if (kind === "song" || kind === "pod") {
+      const media = mediaFromLink(kind, b.link);
+      if (!media || !str(b.text, 240) || (b.cover && !allowedCover(b.cover)))
+        return bad(res, "Invalid media");
+      payload.link = media.link;
+      payload.cover = media.image || b.cover || "";
+    }
+    if (kind === "streak" && !str(b.text, 60))
+      return bad(res, "Enter a streak name.");
+    if (kind === "checkin") {
+      if (
+        !str(b.streakId, 36) ||
+        !/^[a-f0-9-]{36}$/.test(b.streakId) ||
+        day !== new Date(day).toISOString().slice(0, 10) ||
+        id !== b.streakId.slice(0, 28) + day.replaceAll("-", "")
+      )
+        return bad(res, "Invalid check-in.");
+      payload.streakId = b.streakId;
+    }
     if (kind === "category" && !str(b.text, 40))
       return bad(res, "Invalid category");
     if (kind === "skill") {
@@ -245,7 +311,8 @@ app.post("/api/item", async (req, res) => {
         b[field].length > (field === "text" ? 30000 : 1000)
       )
         return bad(res, "Invalid entry field");
-      payload[field] = b[field];
+      if (field !== "link" || !["song", "pod"].includes(kind))
+        payload[field] = b[field];
     }
     if (kind === "target") {
       if (
