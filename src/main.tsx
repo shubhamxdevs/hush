@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import {
+  House,
   CalendarDays,
   Flame,
   Mic,
@@ -60,6 +61,7 @@ import "@fontsource/newsreader/400-italic.css";
 import "./style.css";
 import "./appearance.css";
 import "./library.css";
+import { Home } from "./Home";
 import { Gate } from "./Gate";
 import { Shelf } from "./Media";
 import { HomeYear, Streaks } from "./Calendar";
@@ -75,7 +77,7 @@ import {
 } from "./panels";
 
 const pages = [
-  "Year",
+  "Home",
   "Journal",
   "Space",
   "Moments",
@@ -88,9 +90,10 @@ const pages = [
   "Songs",
   "Pods",
   "Streaks",
+  "Year",
 ];
 const icons = [
-  CalendarDays,
+  House,
   BookOpen,
   Feather,
   Images,
@@ -103,6 +106,7 @@ const icons = [
   Disc3,
   Mic,
   Flame,
+  CalendarDays,
 ];
 const desc = [
   "",
@@ -540,7 +544,7 @@ function App({ user, signOut }: { user: User; signOut: () => void }) {
     }
   }
   async function add() {
-    if (busy || processing || (!draft.trim() && !picture && !mood)) return;
+    if (!ready || busy || processing || (!draft.trim() && !picture && !mood)) return;
     wait(true);
     if (
       await save({
@@ -576,7 +580,7 @@ function App({ user, signOut }: { user: User; signOut: () => void }) {
     visit(1);
     pick(s);
   }
-  const title = pages[page] || "Year";
+  const title = pages[page] || "Home";
   const tracking = events.filter((e) => e.kind === "target");
   const filtered = events.filter((e) =>
     page === 1
@@ -814,6 +818,73 @@ function App({ user, signOut }: { user: User; signOut: () => void }) {
         (r) => r.day === day && (r.kind === "practice" || r.kind === "checkin"),
       )
     : [];
+  const writer = (
+    <section className="writer">
+      <textarea
+        aria-label="Today's journal entry"
+        placeholder={page === 0 ? "Start writing…" : "What do you want to remember about today?"}
+        rows={2}
+        value={draft}
+        maxLength={30000}
+        onChange={(e) => changeDraft(e.target.value)}
+        onKeyDown={(e) => {
+          if ((e.ctrlKey || e.metaKey) && e.key === "Enter")
+            void add();
+        }}
+      />
+      {picture && (
+        <button
+          className="thumb"
+          onClick={() => attach("")}
+          title="Remove photo"
+        >
+          <img src={picture} alt="Attachment" />
+          <X />
+        </button>
+      )}
+      {moodsOpen && !modal && moodpicker(false)}
+      <div className="row">
+        <div className="tools">
+          <button
+            title="Add photo"
+            onClick={() => file.current?.click()}
+          >
+            <ImagePlus />
+          </button>
+          <input
+            hidden
+            ref={file}
+            type="file"
+            accept="image/*"
+            onChange={(e) => {
+              void image(e.target.files?.[0], false);
+              e.target.value = "";
+            }}
+          />
+          <button
+            title="How did you feel?"
+            onClick={() => showMoods(!moodsOpen)}
+          >
+            <Smile />
+            {mood || <span className="moodlabel">Mood</span>}
+          </button>
+        </div>
+        <button
+          className="solid"
+          disabled={
+            busy ||
+            processing ||
+            (!draft.trim() && !picture && !mood) ||
+            !ready
+          }
+          onClick={add}
+        >
+          {busy || processing ? <LoaderCircle /> : <PenLine />} Save
+          entry
+        </button>
+      </div>
+    </section>
+  );
   return (
     <div className="layout">
       <Backdrop />
@@ -829,7 +900,7 @@ function App({ user, signOut }: { user: User; signOut: () => void }) {
           hush.
         </button>
         <nav>
-          {[0, 1, 2, 3, 7, 10, 11, 4, 12, 8, 5, 6].map((i) => {
+          {[0, 1, 2, 3, 7, 10, 11, 4, 12, 8, 13, 5, 6].map((i) => {
             const p = pages[i],
               Icon = icons[i];
             return (
@@ -878,7 +949,7 @@ function App({ user, signOut }: { user: User; signOut: () => void }) {
           <button className="hamb" title="Menu" onClick={() => toggle(true)}>
             <Menu />
           </button>
-          <span className="mobilebrand">hush.</span>
+          <button className="mobilebrand" aria-label="Home" onClick={() => visit(0)}>hush.</button>
           <span className="crumb">{title}</span>
           <div className="tools">
             <button
@@ -908,8 +979,13 @@ function App({ user, signOut }: { user: User; signOut: () => void }) {
             </button>
           </div>
         </div>
-        <div className={page === 0 ? "paper homepaper" : "paper"}>
+        <div className={page === 13 ? "paper homepaper" : page === 0 ? "paper home-page" : "paper"}>
           {page === 0 ? (
+            <Home name={name} today={today} entries={events} visit={visit}
+              compose={compose} composeEntry={openEntry} ready={ready}>
+              {writer}
+            </Home>
+          ) : page === 13 ? (
             <HomeYear rows={relevant} today={today} choose={handleDay} />
           ) : page === 10 || page === 11 ? (
             <Shelf
@@ -963,72 +1039,7 @@ function App({ user, signOut }: { user: User; signOut: () => void }) {
                   New entry
                 </button>
               </header>
-              <section className="writer">
-                <textarea
-                  aria-label="Today's journal entry"
-
-                  placeholder="What do you want to remember about today?"
-                  rows={2}
-                  value={draft}
-                  maxLength={30000}
-                  onChange={(e) => changeDraft(e.target.value)}
-                  onKeyDown={(e) => {
-                    if ((e.ctrlKey || e.metaKey) && e.key === "Enter")
-                      void add();
-                  }}
-                />
-                {picture && (
-                  <button
-                    className="thumb"
-                    onClick={() => attach("")}
-                    title="Remove photo"
-                  >
-                    <img src={picture} alt="Attachment" />
-                    <X />
-                  </button>
-                )}
-                {moodsOpen && !modal && moodpicker(false)}
-                <div className="row">
-                  <div className="tools">
-                    <button
-                      title="Add photo"
-                      onClick={() => file.current?.click()}
-                    >
-                      <ImagePlus />
-                    </button>
-                    <input
-                      hidden
-                      ref={file}
-                      type="file"
-                      accept="image/*"
-                      onChange={(e) => {
-                        void image(e.target.files?.[0], false);
-                        e.target.value = "";
-                      }}
-                    />
-                    <button
-                      title="How did you feel?"
-                      onClick={() => showMoods(!moodsOpen)}
-                    >
-                      <Smile />
-                      {mood || <span className="moodlabel">Mood</span>}
-                    </button>
-                  </div>
-                  <button
-                    className="solid"
-                    disabled={
-                      busy ||
-                      processing ||
-                      (!draft.trim() && !picture && !mood) ||
-                      !ready
-                    }
-                    onClick={add}
-                  >
-                    {busy || processing ? <LoaderCircle /> : <PenLine />} Save
-                    entry
-                  </button>
-                </div>
-              </section>
+              {writer}
             </>
           ) : (
             <header className="subhead">
@@ -1055,7 +1066,7 @@ function App({ user, signOut }: { user: User; signOut: () => void }) {
               )}
             </header>
           )}
-          {page !== 0 && status && (
+          {status && (
             <button className="status" onClick={settings}>
               <CloudOff />
               {status}

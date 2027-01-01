@@ -101,7 +101,9 @@ export async function api(path: string, body?: unknown, owner = "") {
     window.dispatchEvent(new Event("hush-expired"));
   const data = await res.json().catch(() => null);
   if (!res.ok || !data)
-    throw Error(data?.error || "Connection unavailable. Try again soon.");
+    throw Object.assign(Error(data?.error || "Connection unavailable. Try again soon."), {
+      status: res.status,
+    });
   return data;
 }
 export async function synchronize(uid: string) {

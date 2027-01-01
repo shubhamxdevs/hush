@@ -191,6 +191,10 @@ export function AuthPage({
                 />
               </label>
             )}
+            <label className="remember-device">
+              <input type="checkbox" name="remember" value="yes" defaultChecked />
+              Stay signed in for 30 days
+            </label>
             {mismatch && <p role="alert">The passwords don’t match.</p>}
             {error && <p role="alert">{error}</p>}
             <button className="solid" disabled={mismatch || busy}>
@@ -207,7 +211,7 @@ export function AuthPage({
           }
           <small>
             <LockKeyhole aria-hidden />
-            Sign out when you finish on a shared device.
+            On a shared device, uncheck the box and sign out when you finish.
           </small>
         </form>
       </div>

@@ -108,6 +108,7 @@ app.post(["/api/signup", "/api/login"], authLimit, async (req, res) => {
     data: { owner: u.id, digest: digest(token), expires },
   });
   res.cookie("hush", token, {
+    ...(req.body.remember === "yes" ? { expires } : {}),
     httpOnly: true,
     secure: prod,
     sameSite: "lax",
@@ -408,7 +409,9 @@ app.post("/api/reminder", async (req, res) => {
 app.use("/api", (_, res) => bad(res, "Not found", 404));
 app.use(express.static("dist"));
 app.use((err, req, res, next) => {
-  console.warn("Request failed", err.code || err.name);
+  console.error("Error code:", err.errorCode || err.code);
+  console.error("Error name:", err.name);
+  console.error("Error message:", err.message);
   bad(
     res,
     err.status === 413

@@ -1,0 +1,154 @@
+.credentials .remember-device {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  cursor: pointer;
+  font-size: .88rem;
+}
+.credentials .remember-device input {
+  width: 17px;
+  height: 17px;
+  min-height: 0;
+  margin: 0;
+  accent-color: var(--ink);
+}
+.home-page {
+  width: min(880px, 88%);
+  padding-bottom: 56px;
+}
+.daybook {
+  --pine: #365c50;
+  --tint: color-mix(in srgb, var(--pine) 7%, transparent);
+}
+[data-theme="Midnight"] .daybook { --pine: #b2d0bb }
+.welcome {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: clamp(195px, 17.7vw, 240px);
+  margin-bottom: 23px;
+}
+.welcome img {
+  position: absolute;
+  width: 72%;
+  right: -1.5%;
+  mix-blend-mode: multiply;
+  mask-image: linear-gradient(to right, transparent, #000 29%, #000 96%, transparent);
+  pointer-events: none;
+}
+[data-theme="Midnight"] .welcome img {
+  filter: invert(1);
+  mix-blend-mode: screen;
+  opacity: .8;
+}
+.welcome > div { position: relative; max-width: 70%; }
+.welcome p {
+  font-size: .84rem;
+  color: var(--muted);
+  margin: 0 0 17px 2px;
+}
+.welcome h1 {
+  font-size: clamp(2.7rem, 4.7vw, 4.25rem);
+  letter-spacing: -.048em;
+  overflow-wrap: anywhere;
+}
+.welcome em { color: var(--pine) }
+.today-page {
+  padding: 20px 24px 16px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--card) 91%, transparent);
+  box-shadow: 0 5px 22px #1d31230a;
+}
+.today-page:focus-within { border-color: var(--edge) }
+.daybook .writer {
+  background: none;
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+  backdrop-filter: none;
+}
+.inspiration, .recent header, .memory {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.inspiration h2 { font-size: clamp(1.3rem, 2vw, 1.65rem); letter-spacing: -.024em; }
+.inspiration button { margin-right: -8px; color: var(--muted); }
+.inspiration svg, .recent button svg { width: 16px; height: 16px; }
+.daybook .writer textarea {
+  margin: 9px 0 10px;
+  padding: 0;
+  min-height: 70px;
+  font-size: 1rem;
+}
+.daybook .writer > .row {
+  border-top: 1px solid var(--line);
+  padding-top: 13px;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.daybook .writer .tools { margin-left: -6px; }
+.daybook .solid { background: var(--pine); color: var(--bg); margin-left: auto; }
+.daybook .solid:hover:not(:disabled) { background: var(--ink); }
+.daybook .solid:disabled { opacity: .65 }
+.shortcuts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin: 18px 0 38px;
+}
+.shortcuts button {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 16px;
+  gap: 12px;
+  justify-content: flex-start;
+  background: color-mix(in srgb, var(--card) 56%, transparent);
+}
+.shortcuts svg { color: var(--pine); }
+.shortcuts svg:last-child { margin-left: auto; color: var(--edge); width: 16px; }
+.shortcuts button:hover, .recent button:hover { background: var(--tint) }
+.recent header { border-bottom: 1px solid var(--line); padding-bottom: 9px; }
+.recent header button { color: var(--pine); font-size: .86rem; margin-right: -6px; }
+.memory {
+  padding: 16px 5px;
+  width: 100%;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  min-width: 0;
+  text-align: left;
+}
+.memory span { font-size: 1rem; font-weight: 400; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.memory small { margin-left: auto; white-space: nowrap; font-size: .82rem; }
+.memory svg { color: var(--edge); }
+.start-writing { display: flex; align-items: center; gap: 11px; font-size: .92rem; padding: 16px 0; }
+@media (max-width: 700px) {
+  .home-page { width: 91%; }
+  .welcome { min-height: 174px; margin: 14px 0; padding: 18px 0 25px; }
+  .welcome img { width: 80%; bottom: 0; right: -2%; }
+  .welcome p { font-size: .78rem; margin: 0 0 11px; }
+  .welcome > div { max-width: 93%; }
+  .welcome h1 { font-size: clamp(2rem, 9.4vw, 3rem); }
+  .welcome em { display: inline-block; max-width: 62vw; }
+  .today-page { padding: 17px 15px 12px; border-radius: 16px; }
+  .inspiration { align-items: flex-start; gap: 5px; }
+  .inspiration button { margin-top: -6px; }
+  .daybook .writer textarea { min-height: 79px; }
+  .shortcuts { gap: 8px; margin: 12px 0 24px; }
+  .shortcuts button { flex-direction: column; font-size: .81rem; gap: 7px; padding: 13px 2px; }
+  .shortcuts svg:last-child { display: none; }
+  .recent h2 { font-size: 1.38rem; }
+  .recent header button { font-size: .8rem; gap: 6px; padding-inline: 5px; }
+}
+@media (max-width: 390px) {
+  .daybook .writer .tools button { font-size: .8rem; padding: 6px; gap: 4px; }
+  .daybook .solid { padding-inline: 9px; font-size: .82rem; }
+}
+.daybook .writer:focus-within { outline: none; }
+.daybook .writer textarea { resize: vertical; }
+.inspiration h2 { text-wrap: balance; }
+@media (max-width: 700px) {
+  .welcome img { mask-image: linear-gradient(to right, transparent 6%, #000 47%, #000 96%, transparent); }
+}
